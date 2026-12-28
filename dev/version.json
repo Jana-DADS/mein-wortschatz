@@ -6,12 +6,14 @@
     "description": "5112 German words ordered by level and frequency; version 1.2 moves usage hints that gave the answer away into a new note column"
   },
   "app": {
-    "version": "1.9.0",
+    "version": "1.10.0",
     "date": "2026-12-28",
     "changes": [
-      "New Words: By Level – learn the new words of one level (A1, A2, B1 or B2) in the learning order",
-      "Usage hints such as “zu viel: too much” or “gar nicht: not at all” are shown only after you answer, so they no longer give the answer away (vocabulary 1.2, 63 cards)",
-      "New example sentences for wie (like, as) and so; the phrase so … wie (as … as) is now a note on the card wie"
+      "New: Grammar in the menu – 44 topics from A1 to B1 with explanations in Czech and 890 exercises",
+      "Every exercise is explained and every sentence has an English translation, shown after you answer",
+      "Topics are grouped by level (A1, A2, B1) and each has a level tag; choose any topic or follow “Next topic”",
+      "Each level ends with a test; word-order exercises let you tap the words or type the sentence",
+      "Answers ignore capital letters and punctuation, and ae, oe, ue, ss count as ä, ö, ü, ß"
     ]
   }
 }

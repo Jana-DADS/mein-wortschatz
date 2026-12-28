@@ -95,7 +95,7 @@ const PAIR_MODES = ["EN → DE","DE → EN"];
 
 const DEFAULT_VOCAB_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/german_vocab.csv";
 const VERSION_JSON_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/version.json";
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.10.0";
 // Reset stats on new version
 (function() {
   localStorage.setItem("deAppVersion", APP_VERSION);
@@ -206,6 +206,7 @@ async function fetchVocabFromUrl(url) {
 // ── App ────────────────────────────────────────────────────────────────────
 function App() {
   const [view, setView] = useState("dashboard");
+  const [grammarKey, setGrammarKey] = useState(0);   // a new key resets the Grammar page when it is opened from the menu
   const [menuOpen, setMenuOpen] = useState(false);   // phone only: is the sidebar slid in?
   const [progress, setProgress] = useState(loadProgress);
   const [dailyReview, setDailyReview] = useState(loadDailyReview);
@@ -448,6 +449,14 @@ function App() {
         ::-webkit-scrollbar-track { background:transparent; }
         ::-webkit-scrollbar-thumb { background:var(--border); border-radius:10px; }
         .mw-topbar, .mw-overlay, .mw-close { display:none; }
+        .mv-topics { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; }
+        @media (max-width: 760px) {
+          .mv-topics { grid-template-columns:1fr; }
+          .mw-card { padding:20px 16px !important; }
+          body.mw-kb-open .mv-exhead { padding-left:44px; margin-bottom:6px !important; }
+          body.mw-kb-open .mv-kinfo { display:none; }
+          body.mw-kb-open .mv-bigbtn { display:none !important; }
+        }
         @media (max-width: 760px) {
           .mw-root { height:100dvh !important; }
           .mw-topbar { display:flex; align-items:center; gap:12px; background:var(--sidebar); color:#fff; padding:8px 12px; flex-shrink:0; }
@@ -514,7 +523,7 @@ function App() {
       <button className="mw-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">✕</button>
       <div style={{ display:"flex", flexDirection:"column", flex:1, minHeight:0 }}>
         <div className="mw-shell" style={{ display:"flex", alignItems:"flex-start", padding:"28px 32px 0 0", height:"calc(100vh - 52px)" }}>
-          <Sidebar view={view} setView={v => { setView(v); setMenuOpen(false); }} words={words} progress={progress} introducedCount={introducedCount} taughtTodayCount={taughtTodayCount} dailyReview={dailyReview} streak={streak} userLevel={userLevel}
+          <Sidebar view={view} setView={v => { setView(v); setMenuOpen(false); if (v === "grammar") setGrammarKey(k => k + 1); }} words={words} progress={progress} introducedCount={introducedCount} taughtTodayCount={taughtTodayCount} dailyReview={dailyReview} streak={streak} userLevel={userLevel}
             userName={settings.userName} onUserNameChange={n => setSettings(s => ({ ...s, userName: n }))}
             onUpdateProgress={handleUpdateProgress} />
           <div className="mw-main" style={{ flex:1, minWidth:0, paddingLeft:20, overflowY:"auto", height:"100%" }}>
@@ -547,6 +556,7 @@ function App() {
           )}
           {view==="dashboard"  && words.length > 0 && <Dashboard words={words} progress={progress} settings={settings} setSettings={setSettings} introducedWords={introducedWords} newWords={newWords} learnedCount={learnedCount} streak={streak} setView={setView} userName={settings.userName} setSessionStartKey={setSessionStartKey} />}
             {view==="flashcards" && <Flashcards key={sessionStartKey} setSettings={setSettings} words={words} progress={progress} settings={settings} setDifficulty={setDifficulty} markCorrect={markCorrect} markWrong={markWrong} markIntroduced={markIntroduced} incrementTaughtToday={incrementTaughtToday} incrementDailyReview={incrementDailyReview} setView={setView} introducedWords={introducedWords} lastNewWordId={lastNewWordId} setLastNewWordId={setLastNewWordId} />}
+            {view==="grammar"    && <Grammar key={grammarKey} />}
             {view==="dictionary" && <Dictionary words={words} progress={progress} setDifficulty={setDifficulty} />}
             {view==="update-progress" && <SkipAdded words={words} progress={progress} onSkipAdded={skipAdded} />}
             {view==="update-progress" && <UpdateProgress introducedCount={introducedCount} taughtTodayCount={taughtTodayCount} streak={streak} streakThreshold={settings.streakThreshold || 10} intervals={settings.intervals || { Hard:1, Default:3, Easy:7 }} onUpdateProgress={handleUpdateProgress} onSaveStreakThreshold={(v) => setSettings(s => ({...s, streakThreshold: v}))} onSaveIntervals={(iv) => setSettings(s => ({...s, intervals: iv}))} requireArticle={!!settings.requireArticle} onSaveRequireArticle={(v) => setSettings(s => ({...s, requireArticle: v}))} />}
@@ -589,6 +599,7 @@ function Sidebar({ view, setView, words, progress, introducedCount, taughtTodayC
   const nav = [
     { key:"dashboard", icon:"⊞", label:"Home" },
     { key:"dictionary", icon:"📖", label:"Dictionary" },
+    { key:"grammar", icon:"✏️", label:"Grammar" },
   ];
 
   function NavBtn({ item }) {
@@ -1605,9 +1616,11 @@ function About() {
           <li>Word frequency: OpenSubtitles word list <a style={a} href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener noreferrer">FrequencyWords</a> by Hermit Dave (CC BY-SA 4.0) and the <a style={a} href="https://wortschatz.uni-leipzig.de/en/download" target="_blank" rel="noopener noreferrer">Leipzig Corpora Collection</a> (CC BY 4.0).</li>
           <li>Levels A1–B1 follow the word lists of the Goethe-Institut; the remaining levels were assigned by frequency.</li>
         </ul>
+        <div style={h}>Grammar</div>
+        <p style={p}>44 grammar topics from A1 to B1 with explanations in Czech and 890 exercises, each with an English translation. Written for this app by Jana Dolečková with Claude; they are part of the app.</p>
         <div style={h}>Licence</div>
         <p style={p}><strong>The vocabulary</strong> (german_vocab.csv) is published under the <a style={a} href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution-ShareAlike 4.0</a> licence (CC BY-SA 4.0). You may use and adapt it if you name the sources above and share your version under the same licence.</p>
-        <p style={{ ...p, marginTop:8 }}><strong>The app</strong> (its code and design) is © 2026 Jana Dolečková. All rights reserved.</p>
+        <p style={{ ...p, marginTop:8 }}><strong>The app</strong> (its code, design and the grammar exercises) is © 2026 Jana Dolečková. All rights reserved.</p>
       </div>
     </div>
   );
@@ -1784,6 +1797,350 @@ function AppKeyboard() {
         {key("Next →", next, { flex: done ? 4 : 2, background: done ? "var(--accent)" : "#b9c0c8", color: done ? "#fff" : "var(--text)", fontSize:14, fontWeight:600 })}
         {!done && key("Check", () => press("Enter"), { flex:2.4, background:"var(--accent)", color:"#fff", fontSize:14, fontWeight:600 })}
       </div>
+    </div>
+  );
+}
+
+// ── Grammar (A1 → B1): explanations in Czech, exercises with an English translation ─────────
+const GRAMMAR_URL = "grammar.json";          // next to index.html, so the DEV copy reads its own file
+function loadGrammarCache() { try { return JSON.parse(localStorage.getItem("deGrammar") || "null"); } catch { return null; } }
+function saveGrammarCache(g) { try { localStorage.setItem("deGrammar", JSON.stringify(g)); } catch {} }
+function loadGrammarProgress() { try { return JSON.parse(localStorage.getItem("deGrammarProgress") || "{}"); } catch { return {}; } }
+function saveGrammarProgress(p) { try { localStorage.setItem("deGrammarProgress", JSON.stringify(p)); } catch {} }
+
+// Case and punctuation do not matter; ae / oe / ue / ss count as ä / ö / ü / ß
+function normDe(t) {
+  return t.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[.,!?;:„“”"'’‘…–-]/g, " ").replace(/\s+/g, " ").trim();
+}
+function checkGrammar(input, answer, alt) {
+  const typed = normDe(input);
+  if (!typed) return false;
+  return [answer, ...(alt || [])].some(a => normDe(a) === typed);
+}
+
+const G_KIND_INFO = {
+  gap:   "Put the word in brackets in the correct form.",
+  word:  "Fill in the missing word.",
+  mc:    "Choose the correct answer.",
+  order: "Put the words in the correct order. Tap the words or type the sentence.",
+  trans: "Complete the second sentence.",
+};
+const G_KIND_LABEL = { gap:"word form", word:"missing word", mc:"A–D", order:"word order", trans:"rewrite" };
+
+function gShuffle(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+function gScoreColor(p) { return p == null ? "var(--border)" : p >= 80 ? "var(--easy)" : p >= 50 ? "var(--default)" : "var(--hard)"; }
+function topicName(t) { return t.title.replace(/^(A1|A2|B1)\s·\s/, ""); }
+function LevelTag({ level }) {
+  return <span style={{ display:"inline-block", fontSize:11, fontWeight:700, color:"#fff", background:"var(--accent)", borderRadius:6, padding:"1px 7px", marginRight:6, verticalAlign:"1px" }}>{level}</span>;
+}
+
+// Tiny Markdown for the explanations: **bold**, "- " and "1. " lists, | tables |
+function GInline({ text }) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((p, i) => p.startsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p)}</>;
+}
+function GMd({ text }) {
+  const lines = text.split("\n"), blocks = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (l.trim().startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cells = lines[i].trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+        if (!cells.every(c => /^:?-{2,}:?$/.test(c))) rows.push(cells);
+        i++;
+      }
+      blocks.push(
+        <div key={blocks.length} style={{ overflowX:"auto", margin:"8px 0" }}>
+          <table style={{ borderCollapse:"collapse", fontSize:14 }}><tbody>{rows.map((r, ri) => (
+            <tr key={ri}>{r.map((c, ci) => (
+              <td key={ci} style={{ border:"1px solid var(--border)", padding:"5px 10px", background: ri === 0 ? "var(--accent-light)" : "var(--surface)", fontWeight: ri === 0 ? 600 : 400 }}><GInline text={c} /></td>
+            ))}</tr>))}</tbody></table>
+        </div>);
+      continue;
+    }
+    if (/^\s*(-|\d+\.)\s/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l), items = [];
+      while (i < lines.length && /^\s*(-|\d+\.)\s/.test(lines[i])) { items.push(lines[i].replace(/^\s*(-|\d+\.)\s/, "")); i++; }
+      const Tag = ordered ? "ol" : "ul";
+      blocks.push(<Tag key={blocks.length} style={{ paddingLeft:22, margin:"4px 0 8px" }}>{items.map((t, k) => <li key={k} style={{ margin:"2px 0" }}><GInline text={t} /></li>)}</Tag>);
+      continue;
+    }
+    blocks.push(<p key={blocks.length} style={{ margin:"8px 0" }}><GInline text={l} /></p>);
+    i++;
+  }
+  return <div style={{ fontSize:15, lineHeight:1.6, color:"var(--text)" }}>{blocks}</div>;
+}
+
+// A question with its gap drawn as a line; after checking, the gap shows what was typed
+function GQuestion({ text, filled, filledOk }) {
+  const two = text.includes("\n");
+  return (
+    <div style={{ fontSize:19, lineHeight:1.6, fontFamily:"'Lora',serif", color:"var(--text)" }}>
+      {text.split("\n").map((line, li) => (
+        <div key={li} style={{ marginBottom: two && li === 0 ? 10 : 0, color: two && li === 0 ? "var(--text2)" : "var(--text)" }}>
+          {line.split("______").map((part, pi, arr) => (
+            <React.Fragment key={pi}>
+              {part}
+              {pi < arr.length - 1 && (
+                <span style={{ display:"inline-block", minWidth:70, padding:"0 6px", margin:"0 2px", borderBottom:"2px solid var(--accent2)",
+                  color: filled == null ? "transparent" : (filledOk ? "var(--easy)" : "var(--hard)"), fontWeight:600 }}>{filled == null ? "…" : filled}</span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Grammar() {
+  const [grammar, setGrammar] = useState(loadGrammarCache);
+  const [error, setError] = useState("");
+  const [gprog, setGprog] = useState(loadGrammarProgress);
+  const [openTopic, setOpenTopic] = useState(null);
+  const [session, setSession] = useState(null);
+  useEffect(() => { saveGrammarProgress(gprog); }, [gprog]);
+  useEffect(() => {
+    fetch(GRAMMAR_URL + "?t=" + Date.now()).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(g => { setGrammar(g); saveGrammarCache(g); })
+      .catch(e => { if (!loadGrammarCache()) setError(e.message); });
+  }, []);
+
+  if (!grammar) return <div style={{ padding:40, color: error ? "var(--hard)" : "var(--text2)" }}>{error ? `The grammar could not be loaded (${error}). Check your internet connection and reload the page.` : "Loading grammar…"}</div>;
+
+  const all = grammar.levels.flatMap(l => l.topics);
+  function start(topic, only) {
+    let items = topic.items.map((it, k) => ({ ...it, key: topic.id + "-" + k }));
+    if (only) items = items.filter(it => only.includes(it.key));
+    if (!topic.test) items = gShuffle(items);
+    setSession({ topic, items, only: !!only, run: Date.now() });
+  }
+  function finish(score, total) {
+    if (session.only) return;
+    const pct = Math.round(score / total * 100), id = session.topic.id;
+    setGprog(p => { const prev = p[id] || {}; return { ...p, [id]: { best: Math.max(prev.best || 0, pct), last: pct, lastScore: `${score}/${total}`, date: new Date().toISOString(), runs: (prev.runs || 0) + 1 } }; });
+  }
+  function nextAfter(topic) { const i = all.findIndex(t => t.id === topic.id); return all[i + 1] || null; }
+
+  if (session) return <GExercise key={session.run} session={session} onFinish={finish}
+    onRetry={only => start(session.topic, only)}
+    onNextTopic={nextAfter(session.topic) ? () => { setSession(null); setOpenTopic(nextAfter(session.topic)); } : null}
+    onBack={() => { setSession(null); setOpenTopic(null); }} />;
+  if (openTopic) return <GTopicIntro topic={openTopic} prog={gprog[openTopic.id]} onBack={() => setOpenTopic(null)} onStart={() => start(openTopic)} />;
+  return <GrammarHome grammar={grammar} all={all} gprog={gprog} onOpen={setOpenTopic} />;
+}
+
+function GrammarHome({ grammar, all, gprog, onOpen }) {
+  const next = all.find(t => !gprog[t.id]);
+  const practised = all.filter(t => gprog[t.id]).length;
+  return (
+    <div style={{ maxWidth:900 }}>
+      <h2 style={{ fontSize:24, marginBottom:4, fontFamily:"'Lora',serif", color:"var(--accent)" }}>Grammar</h2>
+      <p style={{ color:"var(--text2)", fontSize:14, marginBottom:14 }}>Choose any topic, read the explanation (in Czech) and practise. Every answer is explained and every sentence has an English translation. {practised} / {all.length} topics practised.</p>
+      {next && (
+        <button onClick={() => onOpen(next)} style={{ display:"flex", alignItems:"center", gap:12, width:"100%", maxWidth:520, textAlign:"left", background:"var(--accent)", color:"#fff", border:"none", borderRadius:12, padding:"12px 16px", marginBottom:20, boxShadow:"var(--shadow)" }}>
+          <span style={{ fontSize:22 }}>➜</span>
+          <span style={{ flex:1 }}><span style={{ fontSize:12, opacity:0.8, display:"block" }}>Next topic</span><span style={{ fontSize:15, fontWeight:600 }}>{next.level} · {topicName(next)}</span></span>
+          <span style={{ fontSize:14, fontWeight:600 }}>Open →</span>
+        </button>
+      )}
+      {grammar.levels.map(l => (
+        <div key={l.level} style={{ marginBottom:22 }}>
+          <div style={{ fontSize:17, fontWeight:600, color:"var(--accent)", marginBottom:8 }}>{l.name}</div>
+          <div className="mv-topics">
+            {l.topics.map(t => {
+              const p = gprog[t.id];
+              return (
+                <button key={t.id} onClick={() => onOpen(t)} style={{ textAlign:"left", background: t.test ? "var(--accent-light)" : "var(--surface)", border:"1px solid var(--border)", borderLeft:`4px solid ${gScoreColor(p?.best)}`, borderRadius:10, padding:"10px 12px", boxShadow:"var(--shadow)" }}>
+                  <div style={{ fontSize:14, fontWeight:600, color:"var(--text)", marginBottom:4 }}><LevelTag level={t.level} />{t.test ? "📝 " : ""}{topicName(t)}</div>
+                  <div style={{ fontSize:12, color:"var(--text2)" }}>{t.items.length} exercises{p ? ` · best ${p.best} % · last ${p.lastScore}` : ""}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GTopicIntro({ topic, prog, onBack, onStart }) {
+  const counts = {};
+  topic.items.forEach(it => { counts[it.kind] = (counts[it.kind] || 0) + 1; });
+  return (
+    <div style={{ maxWidth:760 }}>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"var(--text2)", fontSize:13, marginBottom:12 }}>← All topics</button>
+      <h2 style={{ fontSize:22, marginBottom:12, fontFamily:"'Lora',serif", color:"var(--accent)" }}><LevelTag level={topic.level} />{topicName(topic)}</h2>
+      <div className="mw-card" style={{ background:"var(--surface)", border:"1px solid var(--border)", borderRadius:14, boxShadow:"var(--shadow)", padding:"22px 28px", marginBottom:16 }}>
+        <GMd text={topic.explain} />
+      </div>
+      <div style={{ fontSize:13, color:"var(--text2)", marginBottom:12 }}>
+        {topic.items.length} exercises: {Object.entries(counts).map(([k, n]) => `${n} × ${G_KIND_LABEL[k]}`).join(", ")}
+        {topic.test && " · always in the same order"}
+        {prog && <> · best {prog.best} %, last {prog.lastScore}</>}
+      </div>
+      <button onClick={onStart} style={{ width:"100%", maxWidth:360, padding:"13px 0", borderRadius:10, fontSize:15, fontWeight:600, background:"var(--accent)", color:"#fff", border:"none" }}>{topic.test ? "Start the test →" : "Start exercises →"}</button>
+    </div>
+  );
+}
+
+function GExercise({ session, onFinish, onRetry, onNextTopic, onBack }) {
+  const items = session.items;
+  const [idx, setIdx] = useState(0);
+  const [results, setResults] = useState([]);     // { key, ok, given }
+  const [input, setInput] = useState("");
+  const [picked, setPicked] = useState(null);
+  const [used, setUsed] = useState([]);           // word tiles already tapped (order exercises)
+  const [checked, setChecked] = useState(false);
+  const [done, setDone] = useState(false);
+  const inputRef = useRef(null);
+  const item = items[idx];
+  const isMc = item && item.kind === "mc";
+  const ok = checked && (isMc ? picked === item.answer : checkGrammar(input, item.answer, item.alt));
+  const tiles = item && item.kind === "order" ? item.q.split(" / ").map(s => s.trim()) : null;
+
+  useEffect(() => {
+    setInput(""); setPicked(null); setChecked(false); setUsed([]);
+    if (item && !isMc) setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50);
+  }, [idx]);
+
+  function check(choice) {
+    if (checked) return;
+    if (!isMc && !input.trim()) return;
+    if (isMc) setPicked(choice);
+    const good = isMc ? choice === item.answer : checkGrammar(input, item.answer, item.alt);
+    setChecked(true);
+    setResults(r => [...r, { key: item.key, ok: good, given: isMc ? choice : input.trim() }]);
+  }
+  function next() {
+    if (!checked) return;
+    if (idx + 1 < items.length) setIdx(idx + 1);
+    else { onFinish(results.filter(r => r.ok).length, items.length); setDone(true); }
+  }
+  function tap(i) {
+    if (checked || used.includes(i)) return;
+    setUsed(u => [...u, i]);
+    setInput(v => (v.trim() ? v.trim() + (/^[?.!,]$/.test(tiles[i]) ? "" : " ") : "") + tiles[i]);   // "?" sticks to the word before it
+  }
+  useEffect(() => {
+    function onKey(e) {
+      if (done || e.target.tagName === "INPUT") return;
+      if (isMc && !checked && /^[a-dA-D1-4]$/.test(e.key)) { const l = "ABCD"["abcd1234".indexOf(e.key.toLowerCase()) % 4]; if (item.options["ABCD".indexOf(l)] != null) check(l); }
+      else if (checked && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); next(); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (done) return <GResults session={session} results={results} onRetry={onRetry} onNextTopic={onNextTopic} onBack={onBack} />;
+  if (!item) return null;
+
+  const score = results.filter(r => r.ok).length;
+  const answerShown = isMc ? `${item.answer} ${item.options["ABCD".indexOf(item.answer)]}` : item.answer;
+  const bigBtn = { width:"100%", padding:"13px 0", borderRadius:10, fontSize:15, fontWeight:600, color:"#fff", border:"none", marginTop:14 };
+
+  return (
+    <div style={{ maxWidth:680, margin:"0 auto" }}>
+      <div className="mv-exhead" style={{ display:"flex", alignItems:"center", gap:12, marginBottom:16, flexWrap:"wrap" }}>
+        <button onClick={onBack} style={{ background:"none", border:"none", color:"var(--text2)", fontSize:13, padding:0 }}>← Back</button>
+        <span style={{ fontSize:14, fontWeight:600, color:"var(--accent)", flex:1, minWidth:0 }}><LevelTag level={session.topic.level} />{topicName(session.topic)}{session.only ? " – mistakes" : ""}</span>
+        <span style={{ fontSize:13, color:"var(--text2)" }}>{idx + 1} / {items.length} · ✓ {score}</span>
+      </div>
+      <div style={{ height:4, background:"var(--border)", borderRadius:4, marginBottom:16 }}>
+        <div style={{ height:4, width:`${idx / items.length * 100}%`, background:"var(--accent2)", borderRadius:4, transition:"width 0.2s" }} />
+      </div>
+      <div className="mw-card" style={{ background:"var(--surface)", border:"1px solid var(--border)", borderRadius:14, boxShadow:"var(--shadow)", padding:"26px 30px" }}>
+        <div className="mv-kinfo" style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.08em", color:"var(--accent2)", marginBottom:12 }}>{G_KIND_INFO[item.kind]}</div>
+        {tiles ? (
+          <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
+            {tiles.map((w, i) => (
+              <button key={i} onClick={() => tap(i)} disabled={checked || used.includes(i)} style={{ padding:"7px 12px", borderRadius:8, fontSize:17, fontFamily:"'Lora',serif",
+                border:"1px solid var(--border)", background: used.includes(i) ? "var(--surface2)" : "var(--accent-light)", color: used.includes(i) ? "var(--text2)" : "var(--accent)", opacity: used.includes(i) ? 0.5 : 1 }}>{w}</button>
+            ))}
+            {!checked && used.length > 0 && <button onClick={() => { setUsed([]); setInput(""); }} style={{ padding:"7px 10px", borderRadius:8, fontSize:13, border:"none", background:"none", color:"var(--text2)" }}>↺ Clear</button>}
+          </div>
+        ) : <GQuestion text={item.q} filled={checked && !isMc ? input.trim() : null} filledOk={ok} />}
+
+        {isMc ? (
+          <div style={{ display:"grid", gap:8, marginTop:16 }}>
+            {item.options.map((o, i) => {
+              const l = "ABCD"[i];
+              const isAns = checked && l === item.answer, isWrong = checked && l === picked && l !== item.answer;
+              return (
+                <button key={l} onClick={() => check(l)} disabled={checked} style={{ textAlign:"left", padding:"10px 14px", borderRadius:10, fontSize:15,
+                  border:`2px solid ${isAns ? "var(--easy)" : isWrong ? "var(--hard)" : "var(--border)"}`,
+                  background: isAns ? "#f0faf4" : isWrong ? "#fff5f5" : "var(--surface2)", color:"var(--text)" }}>
+                  <strong style={{ color:"var(--accent2)", marginRight:8 }}>{l}</strong>{o}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} data-appkb="1" inputMode={appKbActive() ? "none" : undefined}
+            onFocus={e => appKbActive() && setTimeout(() => keepAboveKeyboard(e.target), 80)}
+            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); checked ? next() : check(); } else if (e.key === "Tab" && checked) { e.preventDefault(); next(); } }}
+            disabled={checked} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            placeholder={item.kind === "order" ? "The sentence…" : "Your answer…"}
+            style={{ width:"100%", marginTop:16, padding:"12px 16px", fontSize:18, borderRadius:10, outline:"none", fontFamily:"'Lora',serif", color:"var(--text)",
+              border: checked ? `2px solid ${ok ? "var(--easy)" : "var(--hard)"}` : "2px solid var(--border)",
+              background: checked ? (ok ? "#f0faf4" : "#fff5f5") : "var(--surface2)" }} />
+        )}
+
+        {checked && (
+          <div style={{ marginTop:14, padding:"12px 16px", borderRadius:10, background: ok ? "#f0faf4" : "#fff5f5", border:`1px solid ${ok ? "var(--easy)" : "var(--hard)"}` }}>
+            <div style={{ color: ok ? "var(--easy)" : "var(--hard)", fontWeight:600, fontSize:15, marginBottom:4 }}>{ok ? "✓ Correct!" : "✗ Not quite"}</div>
+            {!ok && <div style={{ fontSize:15 }}>Correct answer: <strong style={{ fontFamily:"'Lora',serif" }}>{answerShown}</strong></div>}
+            {item.alt && item.alt.length > 0 && <div style={{ fontSize:13, color:"var(--text2)", marginTop:2 }}>Also correct: {item.alt.join(" · ")}</div>}
+            <div style={{ fontSize:14, color:"var(--text)", marginTop:6 }}>💡 {item.explain}</div>
+            <div style={{ fontSize:14, color:"var(--text2)", marginTop:4, fontStyle:"italic" }}>🇬🇧 {item.en}</div>
+          </div>
+        )}
+
+        {!isMc && !checked && <button className="mv-bigbtn" onClick={() => check()} disabled={!input.trim()} style={{ ...bigBtn, background: input.trim() ? "var(--accent)" : "var(--border)" }}>Check →</button>}
+        {checked && <button className={isMc ? "" : "mv-bigbtn"} onClick={next} style={{ ...bigBtn, background:"var(--accent)" }}>{idx + 1 < items.length ? "Next →" : "Next → results"}</button>}
+      </div>
+    </div>
+  );
+}
+
+function GResults({ session, results, onRetry, onNextTopic, onBack }) {
+  const score = results.filter(r => r.ok).length, total = results.length;
+  const pct = Math.round(score / total * 100);
+  const wrong = session.items.filter((it, i) => results[i] && !results[i].ok);
+  const btn = (label, fn, primary) => <button onClick={fn} style={{ flex:"1 1 160px", padding:"12px 0", borderRadius:10, fontSize:14, fontWeight:600, border: primary ? "none" : "2px solid var(--accent)", background: primary ? "var(--accent)" : "var(--surface)", color: primary ? "#fff" : "var(--accent)" }}>{label}</button>;
+  const show = (it, v) => it.kind === "mc" ? `${v} ${it.options["ABCD".indexOf(v)]}` : v;
+  return (
+    <div style={{ maxWidth:680, margin:"0 auto" }}>
+      <div className="mw-card" style={{ background:"var(--surface)", border:"1px solid var(--border)", borderRadius:14, boxShadow:"var(--shadow)", padding:"26px 30px", textAlign:"center", marginBottom:16 }}>
+        <div style={{ fontSize:14, color:"var(--text2)", marginBottom:6 }}><LevelTag level={session.topic.level} />{topicName(session.topic)}</div>
+        <div style={{ fontSize:44, fontWeight:600, fontFamily:"'Lora',serif", color: gScoreColor(pct) }}>{score} / {total}</div>
+        <div style={{ fontSize:16, color:"var(--text2)" }}>{pct} %</div>
+        <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginTop:18 }}>
+          {wrong.length > 0 && btn(`Practise the mistakes (${wrong.length})`, () => onRetry(wrong.map(w => w.key)), true)}
+          {btn("Try the whole topic again", () => onRetry(null), false)}
+          {onNextTopic && btn("Next topic →", onNextTopic, wrong.length === 0)}
+          {btn("Back to Grammar", onBack, false)}
+        </div>
+      </div>
+      {wrong.length > 0 && (
+        <div>
+          <div style={{ fontSize:15, fontWeight:600, marginBottom:8, color:"var(--accent)" }}>Your mistakes</div>
+          {wrong.map(it => {
+            const r = results[session.items.indexOf(it)];
+            return (
+              <div key={it.key} style={{ background:"var(--surface)", border:"1px solid var(--border)", borderRadius:10, padding:"10px 14px", marginBottom:8, fontSize:14 }}>
+                <div style={{ whiteSpace:"pre-wrap", fontFamily:"'Lora',serif", marginBottom:4 }}>{it.q}</div>
+                <div><span style={{ color:"var(--hard)" }}>✗ {show(it, r.given)}</span> · <span style={{ color:"var(--easy)", fontWeight:600 }}>✓ {show(it, it.answer)}</span></div>
+                <div style={{ color:"var(--text2)", marginTop:2 }}>💡 {it.explain}</div>
+                <div style={{ color:"var(--text2)", marginTop:2, fontStyle:"italic" }}>🇬🇧 {it.en}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

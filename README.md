@@ -15,6 +15,15 @@ make the article compulsory.
 On a phone the menu hides behind the ☰ button and the app can be added to the home screen. Progress is saved in the browser
 of each device separately.
 
+## Grammar (`grammar.json`)
+
+The Grammar page (menu → Grammar) has 44 topics from A1 to B1: 34 grammar topics, seven mixed reviews
+(A1 three, A2 two, B1 two) and a test at the end of each level, each with about 20 exercises. The explanations are in Czech,
+the exercises are in German with an English translation shown after answering. Exercise types: word form in brackets,
+missing word, choice A–D, word order (tap the words or type the sentence) and rewriting a sentence.
+Answers ignore capital letters and punctuation; `ae`, `oe`, `ue`, `ss` count as `ä`, `ö`, `ü`, `ß`.
+Tests keep a fixed order, other topics are mixed. `grammar.json` sits next to `index.html` (the DEV copy reads `dev/grammar.json`).
+
 ## CSV structure (`german_vocab.csv`)
 
 | Column | Description |
