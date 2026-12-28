@@ -30,6 +30,7 @@ of each device separately.
 | `category` | Thematic category (General, Verbs, Food & Drink, Travel, …) |
 | `order` | Learning order (1 = first). A card added later stands next to the card it belongs to |
 | `added` | Vocabulary version that added the card (empty for the cards of the first release) |
+| `note` | Usage note, e.g. `zu viel: too much`; shown only after answering, because it could give the answer away |
 
 ## How the word list was made
 

@@ -95,7 +95,7 @@ const PAIR_MODES = ["EN → DE","DE → EN"];
 
 const DEFAULT_VOCAB_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/german_vocab.csv";
 const VERSION_JSON_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/version.json";
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 // Reset stats on new version
 (function() {
   localStorage.setItem("deAppVersion", APP_VERSION);
@@ -189,6 +189,7 @@ function parseCSV(text) {
       category: obj.category || "General",
       order: parseInt(obj.order) || 0,                        // learning order (vocabulary 1.1+)
       added: obj.added || "",                                 // vocabulary version that added the word
+      note: obj.note || "",                                   // usage note, shown only after answering
       difficulty: parseFloat(obj.difficulty) || 2.5,
     });
   }
@@ -714,6 +715,8 @@ function Dashboard({ words, progress, settings, setSettings, introducedWords, ne
           onFilterMode={m => setSettings(s => ({ ...s, learnFilterMode: m }))}
           filterCategory={settings.learnFilterCategory}
           onFilterCategory={c => setSettings(s => ({ ...s, learnFilterCategory: c }))}
+          filterLevel={settings.learnFilterLevel || "All"}
+          onFilterLevel={l => setSettings(s => ({ ...s, learnFilterLevel: l }))}
           onStart={() => { setSettings(s => ({ ...s, sessionType:"learn", activeSessionMode: s.learnSessionMode })); setSessionStartKey(k => k+1); setView("flashcards"); }}
           sessionMode={settings.learnSessionMode}
           onSessionMode={m => setSettings(s => ({ ...s, learnSessionMode: m }))}
@@ -751,7 +754,7 @@ function TileFilters({ pairMode, onPairMode, filterMode, onFilterMode, filterCat
       ))}
     </div>
     <div style={{ display:"flex", gap:6, alignItems:"center", flexWrap:"wrap" }}>
-      {(isReview ? ["frequency","topic","level"] : ["frequency","topic"]).map(m => (
+      {["frequency","topic","level"].map(m => (
         <button key={m} onClick={() => onFilterMode(m)} style={{
           padding:"4px 12px", borderRadius:20, fontSize:12, fontWeight:500,
           background: filterMode===m ? "var(--accent-light)" : "var(--surface2)",
@@ -768,7 +771,7 @@ function TileFilters({ pairMode, onPairMode, filterMode, onFilterMode, filterCat
           {CATEGORIES.map(c => <option key={c}>{c}</option>)}
         </select>
       )}
-      {filterMode==="level" && isReview && (
+      {filterMode==="level" && (
         <select value={filterLevel || "All"}
           onChange={e => onFilterLevel(e.target.value)}
           style={{ padding:"4px 10px", borderRadius:20, fontSize:12, border:"1px solid var(--border)",
@@ -792,7 +795,7 @@ function TileFilters({ pairMode, onPairMode, filterMode, onFilterMode, filterCat
 }
 
 // ── NewWordsTile ───────────────────────────────────────────────────────────
-function NewWordsTile({ pairMode, onPairMode, filterMode, onFilterMode, filterCategory, onFilterCategory, onStart, sessionMode, onSessionMode }) {
+function NewWordsTile({ pairMode, onPairMode, filterMode, onFilterMode, filterCategory, onFilterCategory, filterLevel, onFilterLevel, onStart, sessionMode, onSessionMode }) {
   return (
     <div style={{ background:"var(--surface)", border:"1px solid var(--border)", borderRadius:14, padding:20, boxShadow:"var(--shadow)", display:"flex", flexDirection:"column", gap:12 }}>
       <div style={{ display:"flex", alignItems:"center", gap:8 }}>
@@ -801,6 +804,7 @@ function NewWordsTile({ pairMode, onPairMode, filterMode, onFilterMode, filterCa
       </div>
       <TileFilters pairMode={pairMode} onPairMode={onPairMode} filterMode={filterMode} onFilterMode={onFilterMode}
         filterCategory={filterCategory} onFilterCategory={onFilterCategory}
+        filterLevel={filterLevel} onFilterLevel={onFilterLevel}
         sessionMode={sessionMode} onSessionMode={onSessionMode} />
       <button onClick={onStart} style={{
         width:"100%", padding:"13px 0", background:"var(--accent)", color:"#fff",
@@ -958,6 +962,9 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
         });
       }
       return [...sortPool(notYetToday), ...sortPool(alreadyToday)]; // no limit - infinite cycling
+    } else if (fm === "level" && (settings.learnFilterLevel || "All") !== "All") {
+      // New words, By Level: the unseen words of the chosen level, in the learning order. They count as taught.
+      return words.filter(w => !progress[w.id] && w.level === settings.learnFilterLevel).sort((a, b) => ord(a) - ord(b));
     } else if (fm === "topic" && fc !== "All") {
       // By Topic: ONLY taught words in topic (words that went through New Words → By Frequency)
       // Does NOT count towards taught — purely a filter/review of already taught words
@@ -1007,7 +1014,9 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
   const filterLabel = !isReview
     ? (settings.learnFilterMode === "topic" && settings.learnFilterCategory !== "All"
         ? `By Topic · ${settings.learnFilterCategory}`
-        : "By Frequency")
+        : settings.learnFilterMode === "level" && (settings.learnFilterLevel || "All") !== "All"
+          ? `By Level · ${settings.learnFilterLevel}`
+          : "By Frequency")
     : settings.reviewFilterMode === "topic" && settings.reviewFilterCategory !== "All"
         ? `By Topic · ${settings.reviewFilterCategory}`
         : settings.reviewFilterMode === "level"
@@ -1015,6 +1024,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
           : "By Frequency";
 
   const isByTopicDone = !isReview && settings.learnFilterMode === "topic" && settings.learnFilterCategory !== "All";
+  const isLearnByLevel = !isReview && settings.learnFilterMode === "level" && (settings.learnFilterLevel || "All") !== "All";
   const isByLevelDone = isReview && settings.reviewFilterMode === "level";
   const topicName = settings.learnFilterCategory;
   const levelName = settings.reviewFilterLevel || "All";
@@ -1051,7 +1061,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
     <div style={{ textAlign:"center", padding:"80px 20px" }}>
       <div style={{ fontSize:48, marginBottom:16 }}>{isByTopicDone && !topicHasTaught ? "📭" : "🎉"}</div>
       <h2 style={{ fontSize:26, color:"var(--accent)", fontFamily:"'Lora',serif" }}>
-        {isReview ? "Session complete!" : isByTopicDone ? `Topic: ${topicName}` : "All words taught! 🎓"}
+        {isReview ? "Session complete!" : isByTopicDone ? `Topic: ${topicName}` : isLearnByLevel ? `Level ${settings.learnFilterLevel}: all words taught! 🎓` : "All words taught! 🎓"}
       </h2>
       <p style={{ color:"var(--text2)", marginTop:8 }}>
         {isReview
@@ -1062,7 +1072,9 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
             ? `None of the words from topic "${topicName}" have been taught yet. Study them first in New Words → By Frequency.`
             : isByTopicDone && topicHasTaught
               ? `These are all the words from topic "${topicName}" which have been taught so far.`
-              : "You have gone through all available words in the dictionary. Congratulations! 🎉"}
+              : isLearnByLevel
+                ? `You have gone through all the words of level ${settings.learnFilterLevel}. Choose another level, or By Frequency to continue in the learning order.`
+                : "You have gone through all available words in the dictionary. Congratulations! 🎉"}
       </p>
       <div style={{ display:"flex", gap:12, justifyContent:"center", marginTop:24 }}>
         <button onClick={() => setView("dashboard")} style={{ padding:"11px 24px", background:"var(--surface2)", color:"var(--text)", border:"1px solid var(--border)", borderRadius:10, fontSize:14 }}>← Back</button>
@@ -1138,6 +1150,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
             </div>
             {!isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:6 }}>[{word.pron}]</div>}
             <div style={{ fontSize:14, color:"var(--text2)", fontStyle:"italic", marginBottom:8 }}>{backS}</div>
+            <NoteLine note={word.note} style={{ marginBottom:8 }} />
           </div>
           {/* Practice */}
           <PracticeField info={word.info} correctAnswer={isDE_first ? word.en : word.de} isDE={!isDE_first} onNext={next} />
@@ -1204,6 +1217,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
             {!isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:12 }}>[{word.pron}]</div>}
             {word.info&&word.info!=="-" && <div style={{ fontSize:13, color:"var(--text2)", marginBottom:10 }}>{word.info}</div>}
             <div style={{ fontSize:14, color:"var(--text2)", fontStyle:"italic" }}>{backSentence}</div>
+            <NoteLine note={word.note} style={{ marginTop:10 }} />
           </div>
         )}
       </div>
@@ -1837,6 +1851,12 @@ function PracticeField({ correctAnswer, isDE, info, onCorrect, onNext }) {
 // ── WritingCard ────────────────────────────────────────────────────────────
 const DE_CHARS = ["ä","ö","ü","ß","Ä","Ö","Ü"];
 
+// Usage note of a card (zu viel: too much); shown only after answering, so it does not give the answer away
+function NoteLine({ note, style }) {
+  if (!note) return null;
+  return <div style={{ fontSize:13, color:"var(--text2)", marginTop:6, ...style }}>💡 {note}</div>;
+}
+
 function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, onNext, onBack, setDifficulty, markCorrect, markWrong, isLearn, sessionLabel, sessionIcon, pairMode, tooFewWarning, filterLabel, reviewedCount, incrementDailyReview }) {
   const [input, setInput] = useState("");
   const [checked, setChecked] = useState(false);
@@ -1920,6 +1940,7 @@ function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, o
               {!isDE_first && <SpeakBtn text={answerText} style={{ fontSize:16 }} />}
             </div>
             <div style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic", marginTop:4 }}>{answerSentence}</div>
+            <NoteLine note={word.note} />
           </div>
         )}
 
@@ -1975,6 +1996,7 @@ function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, o
               </div>
             )}
             <div style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic", marginTop:6 }}>{answerSentence}</div>
+            <NoteLine note={word.note} />
           </div>
         )}
 

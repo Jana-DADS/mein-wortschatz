@@ -1,15 +1,17 @@
 {
   "vocab": {
-    "version": "1.1",
-    "date": "2026-11-19",
+    "version": "1.2",
+    "date": "2026-12-28",
     "wordCount": 5112,
-    "description": "DEV — 5112 German words"
+    "description": "5112 German words ordered by level and frequency; version 1.2 moves usage hints that gave the answer away into a new note column"
   },
   "app": {
-    "version": "1.8.0-dev",
-    "date": "2026-11-19",
+    "version": "1.9.0",
+    "date": "2026-12-28",
     "changes": [
-      "Testing environment — DEV"
+      "New Words: By Level – learn the new words of one level (A1, A2, B1 or B2) in the learning order",
+      "Usage hints such as “zu viel: too much” or “gar nicht: not at all” are shown only after you answer, so they no longer give the answer away (vocabulary 1.2, 63 cards)",
+      "New example sentences for wie (like, as) and so; the phrase so … wie (as … as) is now a note on the card wie"
     ]
   }
 }
