@@ -95,7 +95,7 @@ const PAIR_MODES = ["EN → DE","DE → EN"];
 
 const DEFAULT_VOCAB_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/german_vocab.csv";
 const VERSION_JSON_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/dev/version.json";
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.11.1";
 // Reset stats on new version
 (function() {
   localStorage.setItem("deAppVersion", APP_VERSION);
@@ -1649,7 +1649,7 @@ function About() {
         <div style={h}>Where the vocabulary comes from</div>
         <ul style={{ ...p, paddingLeft:20 }}>
           <li>Translations, pronunciation and grammar information: <a style={a} href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a>, via <a style={a} href="https://kaikki.org/" target="_blank" rel="noopener noreferrer">kaikki.org</a> (CC BY-SA 4.0), reviewed and edited.</li>
-          <li>Example sentences: <a style={a} href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a> (CC BY 2.0 FR); a small number were written for this app.</li>
+          <li>Example sentences: <a style={a} href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a> (CC BY 2.0 FR). Most A1 sentences (572) and a few others were written for this app.</li>
           <li>Word frequency: OpenSubtitles word list <a style={a} href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener noreferrer">FrequencyWords</a> by Hermit Dave (CC BY-SA 4.0) and the <a style={a} href="https://wortschatz.uni-leipzig.de/en/download" target="_blank" rel="noopener noreferrer">Leipzig Corpora Collection</a> (CC BY 4.0).</li>
           <li>Levels A1–B1 follow the word lists of the Goethe-Institut; the remaining levels were assigned by frequency.</li>
         </ul>

@@ -1,18 +1,17 @@
 {
   "vocab": {
-    "version": "1.2",
-    "date": "2026-12-28",
+    "version": "1.3",
+    "date": "2026-12-31",
     "wordCount": 5112,
-    "description": "5112 German words ordered by level and frequency; version 1.2 moves usage hints that gave the answer away into a new note column"
+    "description": "5112 German words ordered by level and frequency; version 1.3 gives 572 A1 words simple everyday example sentences in the present tense"
   },
   "app": {
-    "version": "1.11.0",
+    "version": "1.11.1",
     "date": "2026-12-31",
     "changes": [
-      "Nouns are shown with their article everywhere: das Jahr, der Tag, die Frau",
-      "Articles have colours: der petrol, die terracotta, das graphite",
-      "The speak button reads the noun with its article",
-      "Review (Writing): a correct answer now shows the word in large letters, and reminds you of the article if you left it out"
+      "New vocabulary 1.3: 572 A1 words have new, simple example sentences in the present tense",
+      "zum, zur, im, ins, am, vom and beim now say which gender they go with, e.g. zur: to the (f.), with a short hint after you answer",
+      "About & Licence: the new sentences were written for this app"
     ]
   }
 }

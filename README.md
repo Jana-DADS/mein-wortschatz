@@ -60,7 +60,7 @@ Tests keep a fixed order, other topics are mixed. `grammar.json` sits next to `i
 - Word frequencies (written): [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), German news 2025, CC BY 4.0
 - Pronunciation, grammar information, translations: [Wiktionary](https://en.wiktionary.org/) via [kaikki.org](https://kaikki.org/), CC BY-SA
 - Levels A1–B1: word lists of the Goethe-Institut (used for the level only)
-- Example sentences: [Tatoeba](https://tatoeba.org/), CC BY 2.0 FR; 138 sentences were written for this list
+- Example sentences: [Tatoeba](https://tatoeba.org/), CC BY 2.0 FR; about 700 sentences were written for this list (including 572 A1 sentences in version 1.3)
 - Review of all cards, 138 example sentences, part of the pronunciations and the app itself:
   [Claude](https://claude.ai) (Anthropic) together with the project author
 
