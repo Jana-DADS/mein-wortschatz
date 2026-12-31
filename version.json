@@ -6,14 +6,14 @@
     "description": "5112 German words ordered by level and frequency; version 1.2 moves usage hints that gave the answer away into a new note column"
   },
   "app": {
-    "version": "1.10.0",
-    "date": "2026-12-28",
+    "version": "1.10.1",
+    "date": "2026-12-31",
     "changes": [
-      "New: Grammar in the menu – 44 topics from A1 to B1 with explanations in Czech and 890 exercises",
-      "Every exercise is explained and every sentence has an English translation, shown after you answer",
-      "Topics are grouped by level (A1, A2, B1) and each has a level tag; choose any topic or follow “Next topic”",
-      "Each level ends with a test; word-order exercises let you tap the words or type the sentence",
-      "Answers ignore capital letters and punctuation, and ae, oe, ue, ss count as ä, ö, ü, ß"
+      "Fixed: a new vocabulary version could fail to load and the old one stayed without any warning",
+      "The vocabulary is always downloaded fresh and stored in a smaller form, leaving more room in the browser",
+      "If the vocabulary cannot be saved, the app now says so",
+      "Upload Vocabulary shows your vocabulary version, the latest version and how much browser storage is used",
+      "The grammar is downloaded each time you open it, so it no longer takes up browser storage"
     ]
   }
 }

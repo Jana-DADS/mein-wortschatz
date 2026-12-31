@@ -95,7 +95,7 @@ const PAIR_MODES = ["EN → DE","DE → EN"];
 
 const DEFAULT_VOCAB_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/german_vocab.csv";
 const VERSION_JSON_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/dev/version.json";
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.10.1";
 // Reset stats on new version
 (function() {
   localStorage.setItem("deAppVersion", APP_VERSION);
@@ -117,8 +117,37 @@ function loadDailyReview() {
 function saveDailyReview(d) { try { localStorage.setItem("deDailyReview", JSON.stringify(d)); } catch {} }
 function loadSettings() { try { return JSON.parse(localStorage.getItem("deSettings")||"{}"); } catch { return {}; } }
 function saveSettings(s) { try { localStorage.setItem("deSettings",JSON.stringify(s)); } catch {} }
-function loadVocab() { try { return JSON.parse(localStorage.getItem("deVocab")||"null"); } catch { return null; } }
-function saveVocab(v) { try { localStorage.setItem("deVocab",JSON.stringify(v)); localStorage.setItem("deVocabLoaded", new Date().toISOString()); } catch {} }
+// The vocabulary is stored as the original CSV text ("deVocabCsv"): about 40 % smaller than JSON.
+// All apps on jana-dads.github.io share one browser storage of about 5 million characters.
+let vocabCache;   // parsed once per page load
+function loadVocab() {
+  if (vocabCache !== undefined) return vocabCache;
+  try {
+    const csv = localStorage.getItem("deVocabCsv");
+    if (csv) vocabCache = parseCSV(csv);
+    else vocabCache = JSON.parse(localStorage.getItem("deVocab") || "null");   // older app versions stored JSON
+  } catch { vocabCache = null; }
+  return vocabCache;
+}
+function saveVocab(csvText) {   // returns "" when saved, otherwise a readable error
+  const tryStore = () => { localStorage.setItem("deVocabCsv", csvText); localStorage.setItem("deVocabLoaded", new Date().toISOString()); };
+  try { tryStore(); }
+  catch (e) {
+    // make room: drop the old JSON copy and caches this app no longer needs, then try again
+    ["deVocab", "deGrammar"].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    try { tryStore(); }
+    catch (e2) {
+      return `The vocabulary was downloaded but could not be saved: the browser storage is full (${Math.round(storageUsed() / 1e5) / 10} million characters used by all apps on this site). You can use it until you close the app.`;
+    }
+  }
+  try { localStorage.removeItem("deVocab"); localStorage.removeItem("deGrammar"); } catch {}
+  return "";
+}
+function storageUsed() {   // characters used by all apps on this site (keys + values)
+  let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } } catch {}
+  return n;
+}
 function loadVocabMeta() { return { url: localStorage.getItem("deVocabUrl")||"", loaded: localStorage.getItem("deVocabLoaded")||"" }; }
 function saveVocabUrl(url) { localStorage.setItem("deVocabUrl", url); }
 function loadVocabVersion() { return localStorage.getItem("deVocabVersion") || ""; }
@@ -196,11 +225,15 @@ function parseCSV(text) {
   return words.filter(w => w.de && w.en);
 }
 
-async function fetchVocabFromUrl(url) {
-  const res = await fetch(url);
+async function fetchVocabFromUrl(url) {   // always a fresh copy, never the browser's cached one
+  const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
-  return parseCSV(text);
+  return { text, words: parseCSV(text) };
+}
+async function fetchLatestVocabVersion() {
+  try { const r = await fetch(VERSION_JSON_URL + "?t=" + Date.now(), { cache: "no-store" }); const d = await r.json(); return d.vocab?.version || d.version || ""; }
+  catch { return ""; }
 }
 
 // ── App ────────────────────────────────────────────────────────────────────
@@ -239,12 +272,15 @@ function App() {
     setVocabStatus("loading");
     setVocabError("");
     try {
-      const parsed = await fetchVocabFromUrl(url);
+      const { text, words: parsed } = await fetchVocabFromUrl(url);
       setWords(parsed);
-      saveVocab(parsed);
+      const saveError = saveVocab(text);
       saveVocabUrl(url);
+      if (saveError) { setVocabError(saveError); setVocabStatus("error"); return; }
+      vocabCache = parsed;
       setVocabStatus("loaded");
-      if (latestVersion) saveVocabVersion(latestVersion);
+      const ver = latestVersion || await fetchLatestVocabVersion();
+      if (ver) saveVocabVersion(ver);
       setVocabUpdateAvailable(false);
     } catch(e) {
       setVocabError(e.message);
@@ -271,7 +307,8 @@ function App() {
         const vocabVer = data.vocab?.version || data.version;
         setLatestVersion(vocabVer);
         const storedVocab = loadVocabVersion();
-        if (!storedVocab) { saveVocabVersion(vocabVer); }
+        // unknown version of a stored vocabulary = maybe old: offer the update instead of assuming it is current
+        if (!storedVocab) { if (loadVocab()) setVocabUpdateAvailable(true); }
         else if (vocabVer !== storedVocab) { setVocabUpdateAvailable(true); }
         // App version check (what's new)
         const lastSeen = loadLastSeenAppVersion();
@@ -564,7 +601,7 @@ function App() {
             {view==="preferences" && <KeyboardChoice value={settings.appKeyboard} onChange={v => setSettings(s => ({ ...s, appKeyboard: v }))} />}
             {view==="webpages"    && <WebPages webPages={webPages} saveWebPages={saveWebPages} />}
             {view==="about"       && <About />}
-            {view==="upload"     && <VocabSettings loadVocabFromUrl={loadVocabFromUrl} vocabStatus={vocabStatus} vocabError={vocabError} wordCount={words.length} />}
+            {view==="upload"     && <VocabSettings loadVocabFromUrl={loadVocabFromUrl} vocabStatus={vocabStatus} vocabError={vocabError} wordCount={words.length} latestVersion={latestVersion} />}
           </div>
         </div>
         <div className="mw-links" style={{ borderTop:"1px solid var(--border)", background:"var(--surface)", padding:"8px 24px", display:"flex", alignItems:"center", gap:8, flexShrink:0, flexWrap:"wrap" }}>
@@ -1627,7 +1664,7 @@ function About() {
 }
 
 // ── VocabSettings ──────────────────────────────────────────────────────────
-function VocabSettings({ loadVocabFromUrl, vocabStatus, vocabError, wordCount }) {
+function VocabSettings({ loadVocabFromUrl, vocabStatus, vocabError, wordCount, latestVersion }) {
   const meta = loadVocabMeta();
   const [url, setUrl] = useState(meta.url || DEFAULT_VOCAB_URL);
 
@@ -1660,6 +1697,11 @@ function VocabSettings({ loadVocabFromUrl, vocabStatus, vocabError, wordCount })
         {meta.loaded && vocabStatus==="loaded" && (
           <span style={{ fontSize:12, color:"var(--text2)", marginLeft:"auto" }}>Last loaded: {new Date(meta.loaded).toLocaleDateString()}</span>
         )}
+      </div>
+      <div style={{ fontSize:13, color:"var(--text2)", marginTop:-12, marginBottom:20, lineHeight:1.7 }}>
+        Your vocabulary version: <strong style={{ color:"var(--text)" }}>{loadVocabVersion() || "unknown"}</strong>
+        {latestVersion && <> · latest: <strong style={{ color: latestVersion === loadVocabVersion() ? "var(--easy)" : "var(--hard)" }}>{latestVersion}</strong></>}
+        <br />Browser storage used by all apps on this site: about {(storageUsed() / 1e6).toFixed(1)} of 5 million characters
       </div>
 
       {/* URL input */}
@@ -1803,8 +1845,10 @@ function AppKeyboard() {
 
 // ── Grammar (A1 → B1): explanations in Czech, exercises with an English translation ─────────
 const GRAMMAR_URL = "grammar.json";          // next to index.html, so the DEV copy reads its own file
-function loadGrammarCache() { try { return JSON.parse(localStorage.getItem("deGrammar") || "null"); } catch { return null; } }
-function saveGrammarCache(g) { try { localStorage.setItem("deGrammar", JSON.stringify(g)); } catch {} }
+// The grammar is downloaded each time (small file) and kept only in memory, to leave room for the vocabulary
+let grammarMemory = null;
+function loadGrammarCache() { return grammarMemory; }
+function saveGrammarCache(g) { grammarMemory = g; try { localStorage.removeItem("deGrammar"); } catch {} }
 function loadGrammarProgress() { try { return JSON.parse(localStorage.getItem("deGrammarProgress") || "{}"); } catch { return {}; } }
 function saveGrammarProgress(p) { try { localStorage.setItem("deGrammarProgress", JSON.stringify(p)); } catch {} }
 
