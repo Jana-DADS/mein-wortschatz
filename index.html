@@ -95,7 +95,7 @@ const PAIR_MODES = ["EN → DE","DE → EN"];
 
 const DEFAULT_VOCAB_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/german_vocab.csv";
 const VERSION_JSON_URL = "https://raw.githubusercontent.com/Jana-DADS/mein-wortschatz/main/version.json";
-const APP_VERSION = "1.10.1";
+const APP_VERSION = "1.11.0";
 // Reset stats on new version
 (function() {
   localStorage.setItem("deAppVersion", APP_VERSION);
@@ -1185,7 +1185,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
           {/* Front */}
           <div style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.1em", color:"var(--accent2)", marginBottom:8 }}>{isDE_first ? "Deutsch" : "English"}</div>
           <div style={{ fontSize:30, fontWeight:600, color:"var(--accent)", marginBottom:4, fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-            {frontT}{isDE_first && <SpeakBtn text={frontT} style={{ fontSize:18 }} />}
+            {isDE_first ? <DeWord w={word} /> : frontT}{isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:18 }} />}
           </div>
           {isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:6 }}>[{word.pron}]</div>}
           {word.info && word.info !== "-" && <div style={{ fontSize:13, color:"var(--text2)", marginBottom:6 }}>{word.info}</div>}
@@ -1194,7 +1194,7 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
           <div style={{ borderTop:"1px solid var(--border)", paddingTop:20, marginBottom:4 }}>
             <div style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.1em", color:"var(--accent2)", marginBottom:8 }}>{isDE_first ? "English" : "Deutsch"}</div>
             <div style={{ fontSize:26, fontWeight:600, color:"var(--text)", marginBottom:4, fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-              {backT}{!isDE_first && <SpeakBtn text={backT} style={{ fontSize:18 }} />}
+              {!isDE_first ? <DeWord w={word} /> : backT}{!isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:18 }} />}
             </div>
             {!isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:6 }}>[{word.pron}]</div>}
             <div style={{ fontSize:14, color:"var(--text2)", fontStyle:"italic", marginBottom:8 }}>{backS}</div>
@@ -1242,8 +1242,8 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
           {isDE_first ? "Deutsch" : "English"}
         </div>
         <div style={{ fontSize:34, fontWeight:600, color:"var(--accent)", marginBottom:8, fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-          {frontText}
-          {isDE_first && <SpeakBtn text={frontText} style={{ fontSize:20 }} />}
+          {isDE_first ? <DeWord w={word} /> : frontText}
+          {isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:20 }} />}
         </div>
         {isDE_first && <div style={{ fontSize:16, color:"var(--text2)", fontStyle:"italic", marginBottom:16 }}>[{word.pron}]</div>}
         <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic" }}>{frontSentence}</div>
@@ -1259,8 +1259,8 @@ function Flashcards({ setSettings, words, progress, settings, setDifficulty, mar
               {isDE_first ? "English" : "Deutsch"}
             </div>
             <div style={{ fontSize:28, fontWeight:600, color:"var(--text)", marginBottom:6, fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-              {backText}
-              {!isDE_first && <SpeakBtn text={backText} style={{ fontSize:18 }} />}
+              {!isDE_first ? <DeWord w={word} /> : backText}
+              {!isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:18 }} />}
             </div>
             {!isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:12 }}>[{word.pron}]</div>}
             {word.info&&word.info!=="-" && <div style={{ fontSize:13, color:"var(--text2)", marginBottom:10 }}>{word.info}</div>}
@@ -1345,7 +1345,7 @@ function Dictionary({ words, progress, setDifficulty }) {
                 <td style={{ padding:"10px 14px", color:"var(--text2)", fontSize:12, fontWeight:500 }}>{w.id}</td>
                 <td style={{ padding:"10px 14px", fontWeight:600, color:"var(--accent)", fontFamily:"'Lora',serif" }}>
                   <span style={{ display:"flex", alignItems:"center", gap:4 }}>
-                    {w.de}<SpeakBtn text={w.de} />
+                    <DeWord w={w} /><SpeakBtn text={deSpoken(w)} />
                   </span>
                 </td>
                 <td style={{ padding:"10px 14px", color:"var(--text2)", fontStyle:"italic" }}>[{w.pron}]</td>
@@ -1746,6 +1746,19 @@ function expectedGerman(answer, info) {   // what the learner is asked to type: 
 function germanWithArticle(answer, info) {   // shown as the correct answer: always with the article, whatever the setting
   const articles = nounArticles(info);
   return articles.length && answer !== "der/die/das" ? articles.join("/") + " " + answer : answer;
+}
+// Article colours: der cool (petrol), die warm (terracotta), das neutral (graphite)
+const ARTICLE_COLOR = { der:"#0E6B7A", die:"#C2502A", das:"#4A4F57" };
+function deSpoken(w) { return germanWithArticle(w.de, w.info); }   // the speak button reads "das Jahr"
+function DeWord({ w, text }) {   // a German word with its article(s) in colour: "das Jahr", "der/die Jugendliche"
+  const de = text || w.de;
+  const arts = de === "der/die/das" ? [] : nounArticles(w.info);
+  if (!arts.length) return <>{de}</>;
+  return <span>{arts.map((a, i) => <React.Fragment key={a}>{i > 0 && <span style={{ color: "var(--text2)" }}>/</span>}<span style={{ color: ARTICLE_COLOR[a] }}>{a}</span></React.Fragment>)} {de}</span>;
+}
+function typedWithoutArticle(input, w) {   // a noun answered correctly but without its article
+  const arts = w.de === "der/die/das" ? [] : nounArticles(w.info);
+  return arts.length > 0 && !arts.some(a => input.trim().split(/[\s\/,;]+/).includes(a));
 }
 function nounArticles(info) {          // "n. — das Haus, pl. Häuser" -> ["das"];  "n. — der/die Jugendliche, …" -> ["der","die"]
   const m = /^n\.(?: pl\.)? — ((?:der|die|das)(?:\/(?:der|die|das))*) /.exec(info || "");
@@ -2326,8 +2339,8 @@ function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, o
         {/* Prompt */}
         <div style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.1em", color:"var(--accent2)", marginBottom:10 }}>{promptLang}</div>
         <div style={{ fontSize:30, fontWeight:600, color:"var(--accent)", marginBottom:6, fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-          {promptText}
-          {isDE_first && <SpeakBtn text={promptText} style={{ fontSize:18 }} />}
+          {isDE_first ? <DeWord w={word} /> : promptText}
+          {isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:18 }} />}
         </div>
         {isDE_first && <div style={{ fontSize:15, color:"var(--text2)", fontStyle:"italic", marginBottom:8 }}>[{word.pron}]</div>}
         <div style={{ fontSize:14, color:"var(--text2)", fontStyle:"italic", marginBottom:16 }}>{promptSentence}</div>
@@ -2337,8 +2350,8 @@ function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, o
           <div style={{ background:"var(--accent-light)", border:"1px solid var(--accent)", borderRadius:10, padding:"10px 16px", marginBottom:20 }}>
             <div style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.1em", color:"var(--accent2)", marginBottom:4 }}>{answerLang}</div>
             <div style={{ fontSize:20, fontWeight:600, color:"var(--accent)", fontFamily:"'Lora',serif", display:"flex", alignItems:"center", gap:8 }}>
-              {answerText}
-              {!isDE_first && <SpeakBtn text={answerText} style={{ fontSize:16 }} />}
+              {!isDE_first ? <DeWord w={word} /> : answerText}
+              {!isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:16 }} />}
             </div>
             <div style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic", marginTop:4 }}>{answerSentence}</div>
             <NoteLine note={word.note} />
@@ -2377,20 +2390,24 @@ function WritingCard({ word, idx, total, isDE_first, prog, curDiff, diffColor, o
           <div style={{ marginTop:16, padding:"12px 16px", borderRadius:10, background: correct ? "#f0faf4" : "#fff5f5", border:`1px solid ${correct ? "var(--easy)" : "var(--hard)"}` }}>
             {correct ? (
               <div>
-                <div style={{ color:"var(--easy)", fontWeight:600, fontSize:15 }}>✓ Correct!</div>
-                {!isDE_first && (
-                  <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:4 }}>
-                    <span style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic" }}>[{word.pron}]</span>
-                    <SpeakBtn text={answerText} style={{ fontSize:14 }} />
-                  </div>
+                <div style={{ display:"flex", alignItems:"baseline", gap:12, flexWrap:"wrap" }}>
+                  <span style={{ color:"var(--easy)", fontWeight:600, fontSize:15 }}>✓ Correct!</span>
+                  <span style={{ fontSize:24, fontWeight:600, fontFamily:"'Lora',serif", color:"var(--accent)", display:"inline-flex", alignItems:"center", gap:8 }}>
+                    {!isDE_first ? <DeWord w={word} /> : answerText}
+                    {!isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:16 }} />}
+                  </span>
+                </div>
+                {!isDE_first && <div style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic", marginTop:2 }}>[{word.pron}]</div>}
+                {!isDE_first && typedWithoutArticle(input, word) && (
+                  <div style={{ fontSize:14, color:"var(--text)", marginTop:6 }}>Don't forget the article: <strong style={{ fontFamily:"'Lora',serif" }}><DeWord w={word} /></strong></div>
                 )}
               </div>
             ) : (
               <div>
                 <div style={{ color:"var(--hard)", fontWeight:600, fontSize:15, marginBottom:4 }}>✗ Not quite</div>
                 <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:15, color:"var(--text)" }}>
-                  Correct answer: <strong style={{ fontFamily:"'Lora',serif" }}>{!isDE_first ? germanWithArticle(answerText, word.info) : answerText}</strong>
-                  {!isDE_first && <SpeakBtn text={answerText} style={{ fontSize:16 }} />}
+                  Correct answer: <strong style={{ fontFamily:"'Lora',serif" }}>{!isDE_first ? <DeWord w={word} /> : answerText}</strong>
+                  {!isDE_first && <SpeakBtn text={deSpoken(word)} style={{ fontSize:16 }} />}
                 </div>
                 {!isDE_first && <div style={{ fontSize:13, color:"var(--text2)", fontStyle:"italic", marginTop:4 }}>[{word.pron}]</div>}
                 <PracticeField info={word.info} correctAnswer={answerText} isDE={!isDE_first} onNext={onNext} />

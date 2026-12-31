@@ -6,14 +6,13 @@
     "description": "5112 German words ordered by level and frequency; version 1.2 moves usage hints that gave the answer away into a new note column"
   },
   "app": {
-    "version": "1.10.1",
+    "version": "1.11.0",
     "date": "2026-12-31",
     "changes": [
-      "Fixed: a new vocabulary version could fail to load and the old one stayed without any warning",
-      "The vocabulary is always downloaded fresh and stored in a smaller form, leaving more room in the browser",
-      "If the vocabulary cannot be saved, the app now says so",
-      "Upload Vocabulary shows your vocabulary version, the latest version and how much browser storage is used",
-      "The grammar is downloaded each time you open it, so it no longer takes up browser storage"
+      "Nouns are shown with their article everywhere: das Jahr, der Tag, die Frau",
+      "Articles have colours: der petrol, die terracotta, das graphite",
+      "The speak button reads the noun with its article",
+      "Review (Writing): a correct answer now shows the word in large letters, and reminds you of the article if you left it out"
     ]
   }
 }
